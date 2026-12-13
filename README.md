@@ -1,8 +1,11 @@
 # Muse 北海道定位（MuseHokkaidoGeo）
 
+[![Build APK](https://github.com/chuzhihang0215-ops/MuseHokkaidoGeo/actions/workflows/build.yml/badge.svg)](https://github.com/chuzhihang0215-ops/MuseHokkaidoGeo/actions/workflows/build.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+
 一个 LSPosed 模块，把 **Muse（Meta AI，`com.facebook.aura`）** 的定位固定到日本北海道。
 
-默认坐标：**札幌·大通公园**（43.05900, 141.35300）。
+> 仅供学习 Xposed / LSPosed hook 技术使用。请遵守当地法律法规与应用服务条款。
 
 ## 功能
 
@@ -185,3 +188,7 @@ app/src/main/java/com/chuzhihang/musehokkaido/
 └── app/
     └── SettingsActivity.java    设置页
 ```
+
+## License
+
+[MIT](LICENSE)

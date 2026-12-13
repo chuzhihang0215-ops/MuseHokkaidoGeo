@@ -11,7 +11,7 @@ ANDROID_JAR="${ANDROID_JAR:-/tmp/android.jar}"
 XPOSED_JAR="$ROOT/app/libs/xposed-api-82.jar"
 R8_JAR="${R8_JAR:-/tmp/r8.jar}"
 KS="${KS:-/tmp/musehokkaido.jks}"
-KS_PASS="${KS_PASS:-musehokkaido123}"
+KS_PASS="${KS_PASS:-$(head -c 18 /dev/urandom | base64 | tr -dc "A-Za-z0-9" | head -c 20)}"
 PKG="com.chuzhihang.musehokkaido"
 
 rm -rf "$BUILD"
@@ -49,6 +49,8 @@ cp "$BUILD/base.apk" "$BUILD/unsigned.apk"
 zip -q -j "$BUILD/unsigned.apk" "$BUILD/dex/classes.dex"
 zipalign -f 4 "$BUILD/unsigned.apk" "$BUILD/aligned.apk"
 
+# 每次构建随机一个签名口令（仅本地自用，不用于正式发布）。
+# 想固定口令就自己设环境变量 KS_PASS。
 if [ ! -f "$KS" ]; then
   keytool -genkeypair -keystore "$KS" -alias musehokkaido -keyalg RSA -keysize 2048 \
     -validity 10950 -storepass "$KS_PASS" -keypass "$KS_PASS" \
