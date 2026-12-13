@@ -23,6 +23,14 @@
             </intent-filter>
         </activity>
 
+        <!-- 设置共享通道：hook 进程（Muse 里）用 ContentResolver 读设置。
+             只读，且只放行 com.facebook.aura 的 uid。 -->
+        <provider
+            android:name=".app.SettingsProvider"
+            android:authorities="com.chuzhihang.musehokkaido.settings"
+            android:exported="true"
+            android:grantUriPermissions="false" />
+
         <!-- 接收 Muse 进程发来的运行期诊断（同应用内广播，不导出） -->
         <receiver
             android:name=".app.DiagReceiver"
@@ -38,9 +46,6 @@
         <meta-data
             android:name="xposedminversion"
             android:value="93" />
-        <meta-data
-            android:name="xposedsharedprefs"
-            android:value="true" />
         <!-- 推荐作用域：在 LSPosed 里启用模块时自动勾选 Muse -->
         <meta-data
             android:name="xposedscope"

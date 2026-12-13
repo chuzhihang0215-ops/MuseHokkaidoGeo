@@ -70,6 +70,29 @@ Muse 北海道定位模块加载完成
 
 然后在 Muse 里问「我现在在哪」，应该回答北海道相关地点。
 
+## 关于 LSPosed 的「已废弃功能」警告（v1.3.0 已修复）
+
+如果你在 **v1.2.0 及更早版本**看到 LSPosed 模块页有这类警告：
+
+> 此模块使用了已废弃且即将移除的功能，请联系作者或考虑替代方案
+
+那是 LSPosed 2.2.0 针对旧版 `XSharedPreferences` 的提示，**v1.3.0 已经彻底移除**。
+
+**判定依据**（来自 LSPosed 官方公告）：模块声明了 `xposedsharedprefs` meta-data，
+且模块 data 目录存在 others 可读的 prefs xml。该 API 计划在 2.3.0 版本移除。
+
+**改成了什么**：模块自带一个只读 `ContentProvider`，hook 进程（跑在 Muse 里）
+用标准 `ContentResolver` 拉取设置。不依赖任何 Xposed 私有 API，任何框架/版本都能用。
+
+| 项目 | v1.2.0 及更早 | v1.3.0 |
+|---|---|---|
+| 设置共享方式 | `XSharedPreferences`（废弃） | 自带只读 `ContentProvider` |
+| `xposedsharedprefs` | 声明 | **已删除** |
+| `MODE_WORLD_READABLE` | 使用 | **已改为 MODE_PRIVATE** |
+| 安全 | 依赖文件权限 | Provider 内校验调用方 uid，只放行 `com.facebook.aura` |
+
+诊断页现在会显示「设置来源」：`ContentProvider（现代通道）` = 走的通路正确。
+
 ## 运行时发现 hook 点（不猜混淆名）
 
 Muse 的代码是混淆的：19.0.0.18.147 里定位缓存叫 `X.FQN`、可用性判断叫 `X.Hyv`。

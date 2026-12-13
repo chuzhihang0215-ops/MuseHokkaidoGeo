@@ -21,8 +21,8 @@ import com.chuzhihang.musehokkaido.core.Store;
  * 模块设置页：选地点、改坐标、精度、几个开关。
  * 界面全用代码搭，不依赖布局资源和第三方库（体积小、编译快）。
  *
- * 关键：写 SharedPreferences 必须走 Store.open()（MODE_WORLD_READABLE），
- * 否则 LSPosed 的 xposedsharedprefs 机制下 hook 进程读不到。
+ * 读写都走 Store.open()（MODE_PRIVATE）；hook 进程通过 SettingsProvider 读，
+ * 不再用已废弃的 XSharedPreferences。
  */
 public class SettingsActivity extends Activity {
 
@@ -124,6 +124,10 @@ public class SettingsActivity extends Activity {
 
         StringBuilder sb = new StringBuilder();
         sb.append("hook 安装：").append(sp.getString(DiagReceiver.K_INSTALL, "-")).append("\n");
+        String src = sp.getString(DiagReceiver.K_SRC, "-");
+        sb.append("设置来源：").append("provider".equals(src)
+                ? "ContentProvider（现代通道）"
+                : ("default".equals(src) ? "默认值（未读到设置）" : src)).append("\n");
         sb.append("最后命中：").append(layer).append("  ")
                 .append(lastAt == 0 ? "" : new java.text.SimpleDateFormat("HH:mm:ss",
                         java.util.Locale.US).format(new java.util.Date(lastAt))).append("\n");

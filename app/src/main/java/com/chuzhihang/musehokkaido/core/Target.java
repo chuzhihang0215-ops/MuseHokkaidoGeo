@@ -11,7 +11,7 @@ public final class Target {
 
     public static final String PKG = "com.facebook.aura";
 
-    /** 模块自身包名，供 XSharedPreferences 读取设置。 */
+    /** 模块自身包名。 */
     public static final String MODULE_PKG = "com.chuzhihang.musehokkaido";
 
     /** Muse 的定位中枢：所有 getLastKnownLocation / 融合定位最终都汇到这里。 */

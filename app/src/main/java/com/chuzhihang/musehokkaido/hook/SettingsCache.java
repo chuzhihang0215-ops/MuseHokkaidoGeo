@@ -6,7 +6,7 @@ import com.chuzhihang.musehokkaido.core.Settings;
  * 设置缓存。
  *
  * hook 点会被高频调用（getLatitude 一次定位可能被调十几次），
- * 每次都走 XSharedPreferences + reload 太贵，所以缓存一小段时间。
+ * 每次都走 ContentProvider 查询太贵，所以缓存一小段时间。
  * 用户在设置页改完坐标后，最多 1 秒内生交。
  */
 public final class SettingsCache {

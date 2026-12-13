@@ -4,8 +4,11 @@ import android.content.Context;
 import android.content.SharedPreferences;
 
 /**
- * 模块设置（真源）。设置页写入，hook 进程通过 XSharedPreferences 读同一份文件。
- * manifest 开了 xposedsharedprefs，因此这里必须用 MODE_WORLD_READABLE 打开。
+ * 模块设置（真源）。设置页写入，hook 进程通过 ContentProvider 读取
+ * （见 app/SettingsProvider，标准 IPC，不依赖 XSharedPreferences）。
+ *
+ * 这里用普通的 MODE_PRIVATE 就好——文件不需要对外开放，
+ * 因为共享走的是 Provider 而不是文件权限。
  */
 public final class Store {
 
@@ -27,17 +30,11 @@ public final class Store {
     private Store() {
     }
 
-    @SuppressWarnings("deprecation")
     public static SharedPreferences open(Context ctx) {
         try {
-            return ctx.getSharedPreferences(FILE, Context.MODE_WORLD_READABLE);
+            return ctx.getSharedPreferences(FILE, Context.MODE_PRIVATE);
         } catch (Throwable t) {
-            // LSPosed 没接管时退回普通模式，设置页仍可预览/保存
-            try {
-                return ctx.getSharedPreferences(FILE, Context.MODE_PRIVATE);
-            } catch (Throwable ignored) {
-                return null;
-            }
+            return null;
         }
     }
 

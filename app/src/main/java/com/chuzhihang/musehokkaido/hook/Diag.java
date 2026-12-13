@@ -56,6 +56,15 @@ public final class Diag {
     private Diag() {
     }
 
+    /** 当前设置是从哪读到的：provider（现代通道）/ default（兜底）。 */
+    private static String settingsSource() {
+        try {
+            return SettingsCache.get().source;
+        } catch (Throwable t) {
+            return "unknown";
+        }
+    }
+
     /** XposedInit 里拿到 Application 时调用，之后广播才有 Context。 */
     public static void attach(Context ctx) {
         if (ctx != null) {
@@ -141,6 +150,7 @@ public final class Diag {
             i.putExtra("last_hit_at", lastHitAt);
             i.putExtra("last_layer", lastLayer);
             i.putExtra("discover", Discover.report());
+            i.putExtra("settings_source", settingsSource());
             ctx.sendBroadcast(i);
         } catch (Throwable t) {
             // 广播失败绝不影响 Muse 取位置

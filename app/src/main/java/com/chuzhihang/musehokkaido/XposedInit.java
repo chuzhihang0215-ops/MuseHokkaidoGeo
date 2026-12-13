@@ -1,5 +1,6 @@
 package com.chuzhihang.musehokkaido;
 
+import com.chuzhihang.musehokkaido.core.ContextHolder;
 import com.chuzhihang.musehokkaido.core.Log;
 import com.chuzhihang.musehokkaido.core.Target;
 import com.chuzhihang.musehokkaido.hook.Diag;
@@ -62,8 +63,11 @@ public class XposedInit implements IXposedHookLoadPackage {
                         protected void afterHookedMethod(MethodHookParam param) {
                             try {
                                 if (param.thisObject instanceof android.content.Context) {
-                                    Diag.attach((android.content.Context) param.thisObject);
-                                    Log.i("诊断通道已就绪");
+                                    android.content.Context ctx =
+                                            (android.content.Context) param.thisObject;
+                                    Diag.attach(ctx);
+                                    ContextHolder.attach(ctx);
+                                    Log.i("诊断与设置通道已就绪");
                                 }
                             } catch (Throwable ignored) {
                             }
