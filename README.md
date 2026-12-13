@@ -67,6 +67,19 @@ Muse 北海道定位模块加载完成
 
 然后在 Muse 里问「我现在在哪」，应该回答北海道相关地点。
 
+## 签名说明
+
+CI 产物用 AGP 默认的 **Android Debug 签名**（`CN=Android Debug`），
+`local-build.sh` 用 `/tmp/musehokkaido.jks`，**两者签名不同**，互相覆盖安装会失败。
+
+有 root 时直接强推覆盖：
+
+```bash
+su -c "pm install -r -d /sdcard/Download/DSH-Go/MuseHokkaidoGeo-v1.0.5.apk"
+```
+
+没 root 就先卸载再装。
+
 ## 构建
 
 ### 云端（推荐）
