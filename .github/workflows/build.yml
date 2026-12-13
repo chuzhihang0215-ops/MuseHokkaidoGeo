@@ -1,0 +1,51 @@
+name: Build APK
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Compute version
+        id: meta
+        run: |
+          APP_VERSION=$(grep -oP "(?<=appVersionName = ')[^']+" app/build.gradle || echo "1.0.0")
+          echo "vname=$APP_VERSION" >> "$GITHUB_OUTPUT"
+          echo "vcode=${{ github.run_number }}" >> "$GITHUB_OUTPUT"
+
+      - name: Build APK
+        run: |
+          gradle assembleRelease --no-daemon \
+            -PappVersionName=${{ steps.meta.outputs.vname }} \
+            -PappVersionCode=${{ steps.meta.outputs.vcode }}
+
+      - name: Collect APK
+        run: |
+          mkdir -p out
+          find app/build/outputs/apk -name '*.apk' -exec cp {} out/ \;
+          ls -l out
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: MuseHokkaidoGeo-apk
+          path: out/*.apk
+          if-no-files-found: error

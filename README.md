@@ -1,0 +1,116 @@
+# Muse 北海道定位（MuseHokkaidoGeo）
+
+一个 LSPosed 模块，把 **Muse（Meta AI，`com.facebook.aura`）** 的定位固定到日本北海道。
+
+默认坐标：**札幌·大通公园**（43.05900, 141.35300）。
+
+## 功能
+
+- 预设 10 个北海道地点，也支持任意自定义经纬度
+- 可调精度、速度、朝向、海拔
+- 时间戳恒为「刚刚」，绕过 Muse 的「位置太旧就不用」门槛
+- 反向地理编码也回传北海道地址（否则提示词里坐标是北海道、地址是真实所在地，模型会自相矛盾）
+- 隐藏 `isFromMockProvider` 标记
+
+## 原理（Muse 19.0.0.18.147 实测）
+
+Muse 的定位链路：
+
+```
+HatchLocationProvider.getLocation()            ← 定位中枢
+  └─ locationCandidates()
+       └─ X.FQN（LocationCache）
+            ├─ LocationManager.getLastKnownLocation("gps"/"network")
+            └─ GMS 融合定位 requestFreshLocation()
+                 └─ LocationResult → Location
+```
+
+模块在 **三个层次** 拦截，越往下越稳定：
+
+| 层 | 目标 | 说明 |
+|---|---|---|
+| 系统类（主力） | `android.location.Location` 的 getter | `getLatitude` / `getLongitude` / `getAltitude` / `getAccuracy` / `getSpeed` / `getBearing` / `getTime` / `getElapsedRealtimeNanos` / `isFromMockProvider`。系统类跨 Muse 版本不变 |
+| 系统类（主力） | `LocationManager` | `getLastKnownLocation` 直接返回北海道对象；`isProviderEnabled` / `getAllProviders` / `getBestProvider` 让「GPS 关闭」不触发降级；`requestLocationUpdates` 主动投递一条 |
+| 系统类 | `Geocoder.getFromLocation` | 地址换成北海道 |
+| Muse 混淆类（加固） | `HatchLocationProvider`、`X.Hyv` | 清静态缓存、纠正返回的位置壳、让 provider 状态判断始终「可用」。类名变了会自动跳过 |
+
+为什么主要 hook 系统类：Muse 的业务类是混淆过的（`X.FQN`、`X.Hzw` 这种），一更新就可能改名；而 `android.location.Location` 是系统 API，签名稳定。三层叠加后，就算 Muse 全改了类名，坐标仍然是北海道的。
+
+## 安装
+
+1. 安装 APK
+2. 打开 **LSPosed** → 模块 → 启用「Muse 北海道定位」
+3. 作用域勾选 **Muse**（模块已声明推荐作用域，默认会勾上）
+4. 打开模块 App 选地点（默认札幌）
+5. **强制停止 Muse**，重新打开
+
+改设置后都要强制停止 Muse 再打开才生效（模块读设置带 1 秒缓存，但已缓存的旧定位要重启进程才刷新）。
+
+## 验证
+
+在 LSPosed 日志或 logcat 里过滤 `MuseHokkaido`：
+
+```
+adb logcat -s MuseHokkaido
+```
+
+正常会看到：
+
+```
+模块已注入：com.facebook.aura
+已 hook Location.getLatitude
+已 hook LocationManager.getLastKnownLocation
+...
+Muse 北海道定位模块加载完成
+```
+
+然后在 Muse 里问「我现在在哪」，应该回答北海道相关地点。
+
+## 构建
+
+### 云端（推荐）
+
+推到 GitHub 后 Actions 自动构建：
+
+```bash
+git init && git add . && git commit -m "init"
+gh repo create MuseHokkaidoGeo --private --source=. --push
+gh run watch
+```
+
+产物在 Actions artifacts 里。
+
+### 本地（无需 Android SDK）
+
+```bash
+./local-build.sh 1.0.0 1
+```
+
+需要 `/tmp/android.jar`（系统 API 的 android.jar）、`/tmp/r8.jar`（D8）、以及 Android build-tools 里的 `aapt2` / `zipalign` / `apksigner`。
+
+## 注意
+
+- 这是给 **Muse 19.0.0.18.147** 验证过的。Muse 大版本更新后，Muse 专属加固层可能失效，但 Location 层仍然有效。
+- 模块只注入 `com.facebook.aura`，其它应用不受影响。
+- 依赖 LSPosed（`xposedminversion` 93），KernelSU / Magisk 均可，需要 LSPosed 框架。
+
+## 目录
+
+```
+app/src/main/java/com/chuzhihang/musehokkaido/
+├── XposedInit.java              入口，按层安装 hook，每层独立 try/catch
+├── core/
+│   ├── Target.java              目标包名 + 混淆类名
+│   ├── Places.java              10 个北海道坐标
+│   ├── Store.java               设置读写（设置页用）
+│   ├── Settings.java            hook 进程读设置（XSharedPreferences）
+│   └── Log.java                 日志
+├── hook/
+│   ├── LocationHooks.java       Location getter 层（主力）
+│   ├── LocationManagerHooks.java LocationManager 层
+│   ├── GeocoderHooks.java       反向地理编码
+│   ├── MuseHooks.java           Muse 混淆类加固（可选）
+│   └── SettingsCache.java       设置缓存（1 秒 TTL）
+└── app/
+    └── SettingsActivity.java    设置页
+```

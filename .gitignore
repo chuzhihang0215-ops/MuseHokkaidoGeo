@@ -1,0 +1,6 @@
+build-local/
+*.apk
+*.idsig
+.gradle/
+local.properties
+*.jks
