@@ -43,9 +43,15 @@
         <meta-data
             android:name="xposeddescription"
             android:value="把 Muse 的定位固定到日本北海道（默认札幌），可自定义坐标、精度与海拔" />
+        <!--
+          xposedminversion 设为 82（LSPosed 官方建议值）：
+          LSPosed 2.2.0+ 对「声明 xposedminversion（nsp）且存在 others 可读 xml」的模块
+          标记为使用废弃功能。设为 82 是官方给的消除方式之一；
+          同时本模块已移除 xposedsharedprefs 并把 prefs 收紧为私有。
+        -->
         <meta-data
             android:name="xposedminversion"
-            android:value="93" />
+            android:value="82" />
         <!-- 推荐作用域：在 LSPosed 里启用模块时自动勾选 Muse -->
         <meta-data
             android:name="xposedscope"

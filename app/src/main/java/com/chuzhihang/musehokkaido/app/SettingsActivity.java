@@ -49,6 +49,9 @@ public class SettingsActivity extends Activity {
         scroll.addView(content);
         setContentView(scroll);
 
+        // 清理历史遗留的 world-readable prefs（LSPosed 废弃警告的残留原因之一）
+        PrefsFixer.fix(this);
+
         buildUi();
     }
 

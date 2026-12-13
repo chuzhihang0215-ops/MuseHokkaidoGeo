@@ -70,30 +70,46 @@ Muse 北海道定位模块加载完成
 
 然后在 Muse 里问「我现在在哪」，应该回答北海道相关地点。
 
-## 关于 LSPosed 的「已废弃功能」警告（v1.3.0 已修复）
+## 关于 LSPosed 的「已废弃功能」警告
 
-如果你在 **v1.2.0 及更早版本**看到 LSPosed 模块页有这类警告：
+如果 LSPosed 模块页显示：
 
 > 此模块使用了已废弃且即将移除的功能，请联系作者或考虑替代方案
 
-那是 LSPosed 2.2.0 针对旧版 `XSharedPreferences` 的提示，**v1.3.0 已经彻底移除**。
+**v1.3.1 已处理，需要先装新版、打开一次模块 App，再重启 LSPosed 管理器。**
 
-**判定依据**（来自 LSPosed 官方公告）：模块声明了 `xposedsharedprefs` meta-data，
-且模块 data 目录存在 others 可读的 prefs xml。该 API 计划在 2.3.0 版本移除。
+### 判定条件
 
-**改成了什么**：模块自带一个只读 `ContentProvider`，hook 进程（跑在 Muse 里）
-用标准 `ContentResolver` 拉取设置。不依赖任何 Xposed 私有 API，任何框架/版本都能用。
+LSPosed 2.2.0+ 的判定是**两条同时成立**才标记为废弃模块：
 
-| 项目 | v1.2.0 及更早 | v1.3.0 |
-|---|---|---|
-| 设置共享方式 | `XSharedPreferences`（废弃） | 自带只读 `ContentProvider` |
-| `xposedsharedprefs` | 声明 | **已删除** |
-| `MODE_WORLD_READABLE` | 使用 | **已改为 MODE_PRIVATE** |
-| 安全 | 依赖文件权限 | Provider 内校验调用方 uid，只放行 `com.facebook.aura` |
+1. 模块声明了 `xposedminversion`（即 nsp，旧式模块）
+2. 模块 data 目录存在 **others 可读** 的 xml 文件
 
-诊断页现在会显示「设置来源」：`ContentProvider（现代通道）` = 走的通路正确。
+对应的是旧 `XSharedPreferences` 方案：为了跨进程读设置，模块必须声明 `xposedsharedprefs`
+并用 `MODE_WORLD_READABLE` 写 `shared_prefs/settings.xml`。
 
-## 运行时发现 hook 点（不猜混淆名）
+### 为什么 v1.3.0 修了但警告还在
+
+v1.3.0 改了**代码**（移除声明、改用 ContentProvider），但**设备上那个旧的
+`shared_prefs/settings.xml` 还在，权限仍是 664（others 可读）**。
+LSPosed 扫的是磁盘上的文件，不是代码，所以警告照旧。
+
+### v1.3.1 的两处修正
+
+| 修正 | 做法 |
+|---|---|
+| 清掉历史文件权限 | 新增 `PrefsFixer`，模块 App 启动时把 `shared_prefs/*.xml` 收紧为 owner-only（600） |
+| 降低 nsp 门槛 | `xposedminversion` 93 → **82**（LSPosed 官方建议值）。本模块只用 `IXposedHookLoadPackage` / `XC_MethodHook` / `XposedBridge.hook*` / `XposedHelpers.find*`，这些 api 54 就存在，82 完全够用 |
+
+### 你现在要做
+
+1. 安装 v1.3.1
+2. **打开一次模块 App**（触发 `PrefsFixer` 收紧权限）
+3. 强制停止 LSPosed 管理器再打开（管理器有模块信息缓存）
+
+如果还显示，说明你的 LSPosed 版本用了别的判据，把模块页截图发我，我按实际版本适配。
+
+## 运行时发现 hook 点（不猜混淆名）## 运行时发现 hook 点（不猜混淆名）
 
 Muse 的代码是混淆的：19.0.0.18.147 里定位缓存叫 `X.FQN`、可用性判断叫 `X.Hyv`。
 把这些名字**写死**进模块是坏做法——Muse 一更新，R8 重新分配短名，全废。
