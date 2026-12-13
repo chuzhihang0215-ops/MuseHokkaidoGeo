@@ -49,18 +49,9 @@ public final class LocationHooks {
     }
 
     public static void install(ClassLoader cl) {
-        hookGetter("getLatitude", new Value() {
-            @Override
-            public Object value(Settings s) {
-                return s.lat;
-            }
-        });
-        hookGetter("getLongitude", new Value() {
-            @Override
-            public Object value(Settings s) {
-                return s.lng;
-            }
-        });
+        // 经纬度单独挂：只有这里能同时拿到「改写前的真实值」和「改写后的假值」，
+        // 诊断页要显示这两个数才能证明定位真的被换了（而不是只挂了 hook 没生效）。
+        hookLatLng();
         hookGetter("getAltitude", new Value() {
             @Override
             public Object value(Settings s) {
@@ -102,6 +93,66 @@ public final class LocationHooks {
 
     private interface Value {
         Object value(Settings s);
+    }
+
+    /**
+     * 专门处理 getLatitude / getLongitude。
+     * before hook 里能读到原始返回值，把它和即将写入的假值一起上报给诊断页。
+     */
+    private static void hookLatLng() {
+        // getLatitude / getLongitude 用 after hook：
+        // 此时拿到的是系统原始返回值（真实坐标），可以连同假值一起上报。
+        try {
+            XposedBridge.hookAllMethods(Location.class, "getLatitude", new XC_MethodHook() {
+                @Override
+                protected void afterHookedMethod(MethodHookParam param) {
+                    if (bypassing()) return;
+                    try {
+                        Settings s = SettingsCache.get();
+                        if (!s.enabled) return;
+                        double realLat = (Double) param.getResult();
+                        double realLng = 0d;
+                        try {
+                            realLng = realLatLng((Location) param.thisObject)[1];
+                        } catch (Throwable ignored) {
+                        }
+                        param.setResult(s.lat);
+                        Diag.hitLocationPair(realLat, realLng, s.lat, s.lng, s.placeName,
+                                "Location.getLatitude");
+                    } catch (Throwable ignored) {
+                    }
+                }
+            });
+            Log.i("已 hook Location.getLatitude（带诊断）");
+        } catch (Throwable t) {
+            Log.w("hook Location.getLatitude 失败", t);
+        }
+
+        try {
+            XposedBridge.hookAllMethods(Location.class, "getLongitude", new XC_MethodHook() {
+                @Override
+                protected void afterHookedMethod(MethodHookParam param) {
+                    if (bypassing()) return;
+                    try {
+                        Settings s = SettingsCache.get();
+                        if (!s.enabled) return;
+                        double realLng = (Double) param.getResult();
+                        double realLat = 0d;
+                        try {
+                            realLat = realLatLng((Location) param.thisObject)[0];
+                        } catch (Throwable ignored) {
+                        }
+                        param.setResult(s.lng);
+                        Diag.hitLocationPair(realLat, realLng, s.lat, s.lng, s.placeName,
+                                "Location.getLongitude");
+                    } catch (Throwable ignored) {
+                    }
+                }
+            });
+            Log.i("已 hook Location.getLongitude（带诊断）");
+        } catch (Throwable t) {
+            Log.w("hook Location.getLongitude 失败", t);
+        }
     }
 
     private static void hookGetter(final String name, final Value v) {

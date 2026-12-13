@@ -23,6 +23,11 @@
             </intent-filter>
         </activity>
 
+        <!-- 接收 Muse 进程发来的运行期诊断（同应用内广播，不导出） -->
+        <receiver
+            android:name=".app.DiagReceiver"
+            android:exported="false" />
+
         <!-- ===== LSPosed 模块声明 ===== -->
         <meta-data
             android:name="xposedmodule"

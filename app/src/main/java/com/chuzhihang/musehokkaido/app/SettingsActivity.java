@@ -52,6 +52,132 @@ public class SettingsActivity extends Activity {
         buildUi();
     }
 
+    @Override
+    protected void onResume() {
+        super.onResume();
+        refreshDiag();
+    }
+
+    /** 诊断面板：证明 hook 真的改了坐标，而不只是挂上了。 */
+    private LinearLayout diagBox;
+    private TextView diagText;
+
+    private void buildDiagPanel() {
+        addDivider();
+        addSection("运行状态（在 Muse 里问一次位置后回来看）");
+
+        diagText = new TextView(this);
+        diagText.setTypeface(android.graphics.Typeface.MONOSPACE);
+        diagText.setTextSize(12);
+        diagText.setText("读取中…");
+        diagText.setTextIsSelectable(true);
+        diagText.setPadding(dp(8), dp(8), dp(8), dp(8));
+        diagText.setBackgroundColor(0x11888888);
+        content.addView(diagText);
+
+        Button refresh = new Button(this);
+        refresh.setText("刷新");
+        content.addView(refresh);
+        refresh.setOnClickListener(v -> refreshDiag());
+
+        Button clear = new Button(this);
+        clear.setText("清除诊断数据");
+        content.addView(clear);
+        clear.setOnClickListener(v -> {
+            DiagReceiver.clear(this);
+            toast("已清除");
+            refreshDiag();
+        });
+
+        Button explain = new Button(this);
+        explain.setText("怎么看这个结果");
+        content.addView(explain);
+        explain.setOnClickListener(v -> showHelp());
+    }
+
+    private void refreshDiag() {
+        if (diagText == null) return;
+        SharedPreferences sp = getSharedPreferences(DiagReceiver.FILE, MODE_PRIVATE);
+        long updated = sp.getLong(DiagReceiver.K_UPDATED, 0);
+        if (updated == 0) {
+            diagText.setText("还没有收到数据。\n\n"
+                    + "可能原因：\n"
+                    + "1. 模块还没在 LSPosed 里启用，或作用域没勾 Muse\n"
+                    + "2. 装完后还没打开过 Muse（强制停止再打开）\n"
+                    + "3. 打开过 Muse 但还没触发定位（问它一句「我在哪」）\n\n"
+                    + "做完以上步骤后点「刷新」。");
+            return;
+        }
+
+        int hitLoc = sp.getInt(DiagReceiver.K_HIT_LOC, 0);
+        int hitMgr = sp.getInt(DiagReceiver.K_HIT_MGR, 0);
+        int hitGeo = sp.getInt(DiagReceiver.K_HIT_GEO, 0);
+        int hitPerm = sp.getInt(DiagReceiver.K_HIT_PERM, 0);
+        int hitMuse = sp.getInt(DiagReceiver.K_HIT_MUSE, 0);
+        float realLat = sp.getFloat(DiagReceiver.K_REAL_LAT, 0);
+        float realLng = sp.getFloat(DiagReceiver.K_REAL_LNG, 0);
+        float fakeLat = sp.getFloat(DiagReceiver.K_FAKE_LAT, 0);
+        float fakeLng = sp.getFloat(DiagReceiver.K_FAKE_LNG, 0);
+        String place = sp.getString(DiagReceiver.K_PLACE, "");
+        String layer = sp.getString(DiagReceiver.K_LAST_LAYER, "");
+        long lastAt = sp.getLong(DiagReceiver.K_LAST_AT, 0);
+
+        StringBuilder sb = new StringBuilder();
+        sb.append("hook 安装：").append(sp.getString(DiagReceiver.K_INSTALL, "-")).append("\n");
+        sb.append("最后命中：").append(layer).append("  ")
+                .append(lastAt == 0 ? "" : new java.text.SimpleDateFormat("HH:mm:ss",
+                        java.util.Locale.US).format(new java.util.Date(lastAt))).append("\n");
+        sb.append("─────────────\n");
+        sb.append("Location 层命中：").append(hitLoc).append(" 次\n");
+        sb.append("LocationManager：").append(hitMgr).append(" 次\n");
+        sb.append("权限放行：").append(hitPerm).append(" 次\n");
+        sb.append("地址改写：").append(hitGeo).append(" 次\n");
+        sb.append("Muse 业务层：").append(hitMuse).append(" 次\n");
+        sb.append("─────────────\n");
+        sb.append("改写前（真实）：\n  ").append(fmt(realLat)).append(", ").append(fmt(realLng)).append("\n");
+        sb.append("改写后（北海道）：\n  ").append(fmt(fakeLat)).append(", ").append(fmt(fakeLng)).append("\n");
+        sb.append("地点：").append(place).append("\n");
+        sb.append("─────────────\n");
+
+        if (hitLoc == 0 && hitMgr == 0) {
+            sb.append("结论：❌ 还没抓到定位调用\n")
+                    .append("请打开 Muse，问它\"我现在在哪\"，\n再回来点刷新。");
+        } else if (hitLoc > 0) {
+            boolean changed = Math.abs(realLat - fakeLat) > 0.0001
+                    || Math.abs(realLng - fakeLng) > 0.0001;
+            if (changed) {
+                sb.append("结论：✅ 定位已成功改写\n")
+                        .append("真实坐标被替换成了设置的北海道坐标。");
+            } else {
+                sb.append("结论：⚠️ 已拦截，但真实坐标和假坐标相同\n")
+                        .append("可能你本来就在设定地点附近。");
+            }
+        } else {
+            sb.append("结论：⚠️ 只命中 LocationManager 层\n")
+                    .append("说明 Muse 走了 LocationManager 通道，\n")
+                    .append("坐标应已被替换，可在 Muse 里验证。");
+        }
+        diagText.setText(sb.toString());
+    }
+
+    private String fmt(float v) {
+        if (v == 0f) return "-";
+        return String.format(java.util.Locale.US, "%.5f", v);
+    }
+
+    private void showHelp() {
+        new android.app.AlertDialog.Builder(this)
+                .setTitle("怎么看诊断结果")
+                .setMessage("\"改写前（真实）\"是你手机实际的坐标，\n"
+                        + "\"改写后\"是模块塞给 Muse 的北海道坐标。\n\n"
+                        + "两者不同 = 生效。\n"
+                        + "Location 层命中 > 0 = Muse 真的来取过位置。\n\n"
+                        + "如果计数一直是 0，说明 Muse 还没触发定位，\n"
+                        + "去 Muse 里问一句「我现在在哪」。")
+                .setPositiveButton("知道了", null)
+                .show();
+    }
+
     private void buildUi() {
         addTitle("Muse 北海道定位");
         addNote("把 Muse 的定位固定到日本北海道。改完设置后，Muse 需要重启（或退出重进）才生效。");
@@ -138,6 +264,8 @@ public class SettingsActivity extends Activity {
         tip.setText("作用域：本模块只注入 com.facebook.aura（Muse）。\n"
                 + "装好后到 LSPosed 里启用模块，勾选 Muse，然后强制停止 Muse 再打开。");
         content.addView(tip);
+
+        buildDiagPanel();
 
         modeState = Store.mode(this) == 1 ? SwitchState.CUSTOM : SwitchState.PRESET;
         toggle.setText(modeState == SwitchState.PRESET ? "切换到自定义坐标" : "切换到预设地点");

@@ -55,6 +55,7 @@ public final class LocationManagerHooks {
                         // 用 before：没有定位权限时系统会先抛 SecurityException，
                         // after 根本不会执行；这里直接给结果，顺带省掉一次系统调用
                         param.setResult(LocationHooks.buildLocation(s));
+                        Diag.hitManager();
                     } catch (Throwable t) {
                         Log.w("getLastKnownLocation 改写失败", t);
                     }

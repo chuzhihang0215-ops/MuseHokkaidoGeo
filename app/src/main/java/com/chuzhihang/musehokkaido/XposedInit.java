@@ -2,6 +2,7 @@ package com.chuzhihang.musehokkaido;
 
 import com.chuzhihang.musehokkaido.core.Log;
 import com.chuzhihang.musehokkaido.core.Target;
+import com.chuzhihang.musehokkaido.hook.Diag;
 import com.chuzhihang.musehokkaido.hook.GeocoderHooks;
 import com.chuzhihang.musehokkaido.hook.LocationHooks;
 import com.chuzhihang.musehokkaido.hook.LocationManagerHooks;
@@ -50,6 +51,27 @@ public class XposedInit implements IXposedHookLoadPackage {
         }
 
         Log.i("模块已注入：" + (proc == null ? pkg : proc));
+
+        // 尽早拿 Application Context：诊断广播要用它。
+        // 这里必须是 after hook（Application 还没构造完时 before 拿不到实例）。
+        try {
+            XposedBridge.hookAllMethods(android.app.Application.class, "attach",
+                    new XC_MethodHook() {
+                        @Override
+                        protected void afterHookedMethod(MethodHookParam param) {
+                            try {
+                                if (param.thisObject instanceof android.content.Context) {
+                                    Diag.attach((android.content.Context) param.thisObject);
+                                    Log.i("诊断通道已就绪");
+                                }
+                            } catch (Throwable ignored) {
+                            }
+                        }
+                    });
+        } catch (Throwable t) {
+            Log.w("挂 Application.attach 失败（诊断页可能看不到数据）", t);
+        }
+
         try {
             installAll(lpparam.classLoader);
         } catch (Throwable t) {
@@ -109,8 +131,10 @@ public class XposedInit implements IXposedHookLoadPackage {
     private static void safe(String tag, Runnable r) {
         try {
             r.run();
+            Diag.noteInstall(tag, true);
         } catch (Throwable t) {
             Log.w(tag + " 安装失败", t);
+            Diag.noteInstall(tag, false);
         }
     }
 }

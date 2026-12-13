@@ -44,6 +44,7 @@ public final class GeocoderHooks {
 
                         if (nearFake || empty) {
                             param.setResult(fakeAddress(s));
+                            Diag.hitGeocoder();
                         }
                     } catch (Throwable t) {
                         Log.w("反向地理编码改写失败", t);

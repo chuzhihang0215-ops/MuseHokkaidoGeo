@@ -91,6 +91,7 @@ public final class PermissionHooks {
                             } else {
                                 param.setResult(PackageManager.PERMISSION_GRANTED);
                             }
+                            Diag.hitPermission();
                         } catch (Throwable ignored) {
                         }
                     }
