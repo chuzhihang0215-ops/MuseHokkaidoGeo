@@ -34,11 +34,11 @@ public final class Places {
     public static final Place OTARU = new Place("小樽·运河", 43.19910, 141.00360, 8d);
     public static final Place HAKODATE = new Place("函馆·元町", 41.76600, 140.71100, 30d);
     public static final Place ASAHIKAWA = new Place("旭川站", 43.76390, 142.35720, 110d);
-    public static final Place FURANO = new Place("富良野·薰衣草田", 43.37150, 142.40100, 210d);
+    public static final Place FURANO = new Place("富良野·薰衣草田", 43.41830, 142.47670, 190d);
     public static final Place NISEKO = new Place("二世谷·滑雪场", 42.86190, 140.70400, 280d);
     public static final Place LAKE_TOYA = new Place("洞爷湖", 42.60200, 140.83600, 84d);
     public static final Place KUSHIRO = new Place("钏路·币舞桥", 42.98400, 144.37500, 5d);
-    public static final Place WAKKANAI = new Place("稚内·宗谷岬", 45.41500, 141.67300, 12d);
+    public static final Place WAKKANAI = new Place("稚内·宗谷岬", 45.52250, 141.93650, 12d);
 
     /** 顺序即设置页下拉顺序。 */
     public static final Place[] PRESETS = {
