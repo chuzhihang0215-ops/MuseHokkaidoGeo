@@ -15,11 +15,13 @@ import de.robv.android.xposed.XposedBridge;
 /**
  * 反向地理编码 hook。
  *
- * Muse 会把坐标反查成地址再塞进提示词（HatchLocationProvider 里
- * "Current device location (lat, long, accuracy, address)" 那段）。
- * 只改坐标的话，地址还是用户真实所在地（比如"内蒙古呼和浩特"），
- * 模型读提示词时会自相矛盾，回答里容易露馅。
- * 所以这里把 Geocoder 的结果也换成北海道。
+ * Muse 会把坐标反查成地址再塞进提示词（"Current device location (lat, long, accuracy, address)"）。
+ * 只改坐标的话，地址还是用户真实所在地，模型读提示词时会自相矛盾，回答容易露馅。
+ *
+ * 但不是所有 getFromLocation 都该改：
+ *   - 查"当前位置"（坐标≈北海道）→ 换成北海道地址
+ *   - 结果为空（离线/无网络时的常见情况）→ 补一个北海道地址
+ *   - 查别的坐标（比如用户问某张照片拍摄地）→ 保留真实结果，别乱改
  */
 public final class GeocoderHooks {
 
@@ -35,7 +37,14 @@ public final class GeocoderHooks {
                     try {
                         Settings s = SettingsCache.get();
                         if (!s.enabled || !s.geocode) return;
-                        param.setResult(fakeAddress(s));
+
+                        Object r = param.getResult();
+                        boolean empty = !(r instanceof List) || ((List<?>) r).isEmpty();
+                        boolean nearFake = isNearQueriedCoords(param.args, s);
+
+                        if (nearFake || empty) {
+                            param.setResult(fakeAddress(s));
+                        }
                     } catch (Throwable t) {
                         Log.w("反向地理编码改写失败", t);
                     }
@@ -47,7 +56,17 @@ public final class GeocoderHooks {
         }
     }
 
-    /** 造一个北海道地址。字段按 Muse 会读的顺序填满，避免它拿到 null 就判"无地址"。 */
+    /** getFromLocation(double lat, double lng, int maxResults) —— 判断查询点是否就是北海道的假坐标。 */
+    private static boolean isNearQueriedCoords(Object[] args, Settings s) {
+        if (args == null || args.length < 2) return false;
+        if (!(args[0] instanceof Double) || !(args[1] instanceof Double)) return false;
+        double lat = (Double) args[0];
+        double lng = (Double) args[1];
+        // 约 200 米以内算"查的就是当前位置"
+        return Math.abs(lat - s.lat) < 0.002 && Math.abs(lng - s.lng) < 0.002;
+    }
+
+    /** 造一个北海道地址。字段按 Muse 会读的顺序填满，避免它拿到 null 就判「无地址」。 */
     private static List<Address> fakeAddress(Settings s) {
         Address a = new Address(Locale.JAPAN);
         a.setLatitude(s.lat);
@@ -72,7 +91,6 @@ public final class GeocoderHooks {
     }
 
     private static String placeName(Settings s) {
-        // 预设名形如"札幌·大通公园"，取第一个字段作为市名
         String name = s.placeName == null ? "札幌" : s.placeName;
         int dot = name.indexOf('·');
         return dot > 0 ? name.substring(0, dot) : name;
@@ -85,7 +103,6 @@ public final class GeocoderHooks {
     }
 
     private static String postalCode(Settings s) {
-        // 北海道主要城市邮编，未知时给札幌
         String p = placeName(s);
         if (p.startsWith("小樽")) return "047-0031";
         if (p.startsWith("函馆")) return "040-0001";
