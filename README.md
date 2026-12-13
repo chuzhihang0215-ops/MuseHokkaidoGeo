@@ -1,3 +1,5 @@
+[English](README.en.md)
+
 # Muse 北海道定位（MuseHokkaidoGeo）
 
 [![Build APK](https://github.com/chuzhihang0215-ops/MuseHokkaidoGeo/actions/workflows/build.yml/badge.svg)](https://github.com/chuzhihang0215-ops/MuseHokkaidoGeo/actions/workflows/build.yml)
