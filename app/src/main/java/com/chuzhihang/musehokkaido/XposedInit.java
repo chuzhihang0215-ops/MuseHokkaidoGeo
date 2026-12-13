@@ -6,6 +6,7 @@ import com.chuzhihang.musehokkaido.hook.GeocoderHooks;
 import com.chuzhihang.musehokkaido.hook.LocationHooks;
 import com.chuzhihang.musehokkaido.hook.LocationManagerHooks;
 import com.chuzhihang.musehokkaido.hook.MuseHooks;
+import com.chuzhihang.musehokkaido.hook.PermissionHooks;
 
 import de.robv.android.xposed.IXposedHookLoadPackage;
 import de.robv.android.xposed.XC_MethodHook;
@@ -71,6 +72,12 @@ public class XposedInit implements IXposedHookLoadPackage {
             @Override
             public void run() {
                 LocationManagerHooks.install(cl);
+            }
+        });
+        safe("Permission", new Runnable() {
+            @Override
+            public void run() {
+                PermissionHooks.install(cl);
             }
         });
         safe("Geocoder", new Runnable() {

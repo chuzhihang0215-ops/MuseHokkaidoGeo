@@ -30,7 +30,8 @@ HatchLocationProvider.getLocation()            ← 定位中枢
 | 层 | 目标 | 说明 |
 |---|---|---|
 | 系统类（主力） | `android.location.Location` 的 getter | `getLatitude` / `getLongitude` / `getAltitude` / `getAccuracy` / `getSpeed` / `getBearing` / `getTime` / `getElapsedRealtimeNanos` / `isFromMockProvider`。系统类跨 Muse 版本不变 |
-| 系统类（主力） | `LocationManager` | `getLastKnownLocation` 直接返回北海道对象；`isProviderEnabled` / `getAllProviders` / `getBestProvider` 让「GPS 关闭」不触发降级；`requestLocationUpdates` 主动投递一条 |
+| 系统类（主力） | `LocationManager` | `getLastKnownLocation` 直接返回北海道对象；`isProviderEnabled` / `getAllProviders` / `getBestProvider` 让「GPS 关闭」不触发降级；`requestLocationUpdates` 主动投递一条。这些用 *before* hook：没权限时系统先抛异常，after hook 根本不会执行 |
+| 系统类 | `Context.checkCallingOrSelfPermission` / `checkPermission` | 只放行定位三件套（精确/粗略/后台）。Muse 拿不到权限时连取位置那步都不走，光改坐标没用 |
 | 系统类 | `Geocoder.getFromLocation` | 地址换成北海道 |
 | Muse 混淆类（加固） | `HatchLocationProvider`、`X.Hyv` | 清静态缓存、纠正返回的位置壳、让 provider 状态判断始终「可用」。类名变了会自动跳过 |
 
