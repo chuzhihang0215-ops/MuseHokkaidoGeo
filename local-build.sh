@@ -11,7 +11,23 @@ ANDROID_JAR="${ANDROID_JAR:-/tmp/android.jar}"
 XPOSED_JAR="$ROOT/app/libs/xposed-api-82.jar"
 R8_JAR="${R8_JAR:-/tmp/r8.jar}"
 KS="${KS:-/tmp/musehokkaido.jks}"
-KS_PASS="${KS_PASS:-$(head -c 18 /dev/urandom | base64 | tr -dc "A-Za-z0-9" | head -c 20)}"
+# 签名口令：优先用环境变量 KS_PASS；否则读 keystore 旁边的 .pass 文件；
+# 都没有就随机生成一个并写进该文件（下次构建复用，不会因为口令变了解不开旧 keystore）。
+KS_PASS_FILE="${KS}.pass"
+if [ -z "${KS_PASS:-}" ]; then
+  if [ -f "$KS_PASS_FILE" ]; then
+    KS_PASS="$(cat "$KS_PASS_FILE")"
+  elif [ -f "$KS" ]; then
+    # 有 keystore 但口令丢了：无法签名，明确报错而不是默默失败
+    echo "错误：$KS 已存在但找不到口令文件 $KS_PASS_FILE" >&2
+    echo "      请设置 KS_PASS 环境变量，或删除该 keystore 重新生成。" >&2
+    exit 1
+  else
+    KS_PASS="$(head -c 18 /dev/urandom | base64 | tr -dc "A-Za-z0-9" | head -c 20)"
+    printf '%s' "$KS_PASS" > "$KS_PASS_FILE"
+    chmod 600 "$KS_PASS_FILE"
+  fi
+fi
 PKG="com.chuzhihang.musehokkaido"
 
 rm -rf "$BUILD"
