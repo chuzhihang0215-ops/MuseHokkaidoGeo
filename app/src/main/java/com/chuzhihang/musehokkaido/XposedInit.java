@@ -3,6 +3,7 @@ package com.chuzhihang.musehokkaido;
 import com.chuzhihang.musehokkaido.core.Log;
 import com.chuzhihang.musehokkaido.core.Target;
 import com.chuzhihang.musehokkaido.hook.Diag;
+import com.chuzhihang.musehokkaido.hook.Discover;
 import com.chuzhihang.musehokkaido.hook.GeocoderHooks;
 import com.chuzhihang.musehokkaido.hook.LocationHooks;
 import com.chuzhihang.musehokkaido.hook.LocationManagerHooks;
@@ -122,6 +123,22 @@ public class XposedInit implements IXposedHookLoadPackage {
             @Override
             public void run() {
                 LocationManagerHooks.hookRequestUpdates(cl);
+            }
+        });
+
+        // ── 第三层：运行时发现（不依赖混淆名）──
+        // 被动收集类名 + 在定位 API 命中时抓调用栈，把 Muse 真实的 hook 点找出来。
+        // 这样 Muse 更新后即使类名全变，也能重新发现并自动补装。
+        safe("Discover.collector", new Runnable() {
+            @Override
+            public void run() {
+                Discover.installClassCollector(cl);
+            }
+        });
+        safe("Discover.stack", new Runnable() {
+            @Override
+            public void run() {
+                Discover.installStackProbe();
             }
         });
 

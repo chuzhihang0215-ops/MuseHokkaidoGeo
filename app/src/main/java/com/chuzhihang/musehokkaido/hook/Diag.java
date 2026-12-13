@@ -140,6 +140,7 @@ public final class Diag {
             i.putExtra("place", placeName);
             i.putExtra("last_hit_at", lastHitAt);
             i.putExtra("last_layer", lastLayer);
+            i.putExtra("discover", Discover.report());
             ctx.sendBroadcast(i);
         } catch (Throwable t) {
             // 广播失败绝不影响 Muse 取位置

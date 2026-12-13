@@ -28,6 +28,7 @@ public class DiagReceiver extends BroadcastReceiver {
     public static final String K_PLACE = "place";
     public static final String K_LAST_AT = "last_at";
     public static final String K_LAST_LAYER = "last_layer";
+    public static final String K_DISCOVER = "discover";
     public static final String K_UPDATED = "updated_at";
 
     @Override
@@ -51,6 +52,7 @@ public class DiagReceiver extends BroadcastReceiver {
             ed.putString(K_PLACE, intent.getStringExtra("place"));
             ed.putLong(K_LAST_AT, intent.getLongExtra("last_hit_at", 0));
             ed.putString(K_LAST_LAYER, intent.getStringExtra("last_layer"));
+            ed.putString(K_DISCOVER, intent.getStringExtra("discover"));
             ed.putLong(K_UPDATED, System.currentTimeMillis());
             ed.apply();
         } catch (Throwable ignored) {

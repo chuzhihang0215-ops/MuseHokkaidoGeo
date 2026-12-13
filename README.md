@@ -67,6 +67,33 @@ Muse 北海道定位模块加载完成
 
 然后在 Muse 里问「我现在在哪」，应该回答北海道相关地点。
 
+## 运行时发现 hook 点（不猜混淆名）
+
+Muse 的代码是混淆的：19.0.0.18.147 里定位缓存叫 `X.FQN`、可用性判断叫 `X.Hyv`。
+把这些名字**写死**进模块是坏做法——Muse 一更新，R8 重新分配短名，全废。
+
+所以 v1.2 起加了一层**运行时发现**，不依赖任何混淆名：
+
+| 手段 | 做法 | 抗更新 |
+|---|---|---|
+| **调用栈发现**（主力） | 在 `LocationManager` 的 hook 里抓 `Thread.getStackTrace()`，从栈帧挑出 `com.facebook.*` / `X.*` 的类和方法——那就是 Muse 真正调定位的代码位置 | ✅ 完全免疫改名 |
+| **类加载器收集** | hook `ClassLoader.loadClass`，把宿主加载过的类名攒起来 | ✅ |
+| **候选类筛选** | 在收集到的类里找「持有 `Location` 字段」或「方法签名涉及 `Location`」的类 | ✅ |
+| **自动补装** | 对调用栈里发现的「返回 `Location` 的宿主方法」自动挂 hook，把坐标换掉 | ✅ |
+
+抓到的结果直接显示在诊断页最下面「运行时发现的 hook 点」，形如：
+
+```
+发现的调用点（宿主真实代码位置）：
+  com.facebook.aura.location.HatchLocationProvider#locationCandidates  ×3
+  com.facebook.aura.location.HatchLocationProvider#getRecentLocation  ×1
+  X.FQN#<init>  ×2
+```
+
+这样即使 Muse 大版本更新、混淆名全变，模块也能在你第一次问位置时重新发现真实的 hook 点并自动补装。
+
+调用栈只在**前 60 次命中**时采样（抓栈有开销），稳态后停止，不影响性能。
+
 ## 怎么确认真的生效了
 
 logcat 只能证明 hook 挂上了，**不能**证明坐标被换了。真机上完全可能「hook 全装成功、Muse 压根没调定位」。所以 v1.1 起模块自带诊断页：

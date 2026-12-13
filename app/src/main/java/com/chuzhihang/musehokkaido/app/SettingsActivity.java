@@ -157,6 +157,11 @@ public class SettingsActivity extends Activity {
                     .append("说明 Muse 走了 LocationManager 通道，\n")
                     .append("坐标应已被替换，可在 Muse 里验证。");
         }
+        // 运行时发现的 hook 点（不依赖混淆名，Muse 更新后能自动重新找到）
+        String discover = sp.getString(DiagReceiver.K_DISCOVER, null);
+        if (discover != null && !discover.isEmpty()) {
+            sb.append("\n══ 运行时发现的 hook 点 ══\n").append(discover);
+        }
         diagText.setText(sb.toString());
     }
 
@@ -173,7 +178,10 @@ public class SettingsActivity extends Activity {
                         + "两者不同 = 生效。\n"
                         + "Location 层命中 > 0 = Muse 真的来取过位置。\n\n"
                         + "如果计数一直是 0，说明 Muse 还没触发定位，\n"
-                        + "去 Muse 里问一句「我现在在哪」。")
+                        + "去 Muse 里问一句「我现在在哪」。\n\n"
+                        + "最下面的「运行时发现的 hook 点」是模块从调用栈\n"
+                        + "里找到的 Muse 真实代码位置 —— 不靠猜混淆名，\n"
+                        + "Muse 更新后也能重新发现。")
                 .setPositiveButton("知道了", null)
                 .show();
     }
