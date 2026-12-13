@@ -27,7 +27,9 @@ jobs:
       - name: Compute version
         id: meta
         run: |
-          APP_VERSION=$(grep -oP "(?<=appVersionName = ')[^']+" app/build.gradle || echo "1.0.0")
+          # 从 build.gradle 里取版本号：形如 ?: '1.0.1'
+          APP_VERSION=$(grep -oP "appVersionName = .*\?: '\K[^']+" app/build.gradle || true)
+          if [ -z "$APP_VERSION" ]; then APP_VERSION="1.0.1"; fi
           echo "vname=$APP_VERSION" >> "$GITHUB_OUTPUT"
           echo "vcode=${{ github.run_number }}" >> "$GITHUB_OUTPUT"
 
